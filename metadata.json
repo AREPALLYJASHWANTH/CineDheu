@@ -1,0 +1,6 @@
+{
+  "name": "CineDheu",
+  "description": "A native Android movie, web series, and anime streaming client with Google Sign-In, Firestore watchlist sync, offline playback, and a Gemini-powered Dheu AI assistant.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

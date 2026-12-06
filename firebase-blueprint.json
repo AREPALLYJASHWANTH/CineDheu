@@ -1,0 +1,128 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user profile metadata.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID" },
+        "displayName": { "type": "string", "description": "User display name" },
+        "photoUrl": { "type": "string", "description": "Optional avatar URL" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update" }
+      },
+      "required": ["userId", "displayName", "createdAt", "updatedAt"]
+    },
+    "WatchlistEntry": {
+      "title": "WatchlistEntry",
+      "description": "A movie, series, or anime saved to the user's synced watchlist.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "stableId": { "type": "string" },
+        "title": { "type": "string" },
+        "contentUrl": { "type": "string" },
+        "posterUrl": { "type": "string" },
+        "backdropUrl": { "type": "string" },
+        "mediaType": { "type": "string", "enum": ["MOVIE", "SERIES", "ANIME", "UNKNOWN"] },
+        "quality": { "type": "string" },
+        "language": { "type": "string" },
+        "rating": { "type": "string" },
+        "overview": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "stableId", "title", "contentUrl", "mediaType", "createdAt", "updatedAt"]
+    },
+    "WatchProgressEntry": {
+      "title": "WatchProgressEntry",
+      "description": "Synced playback resume progress for movies and episodes.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "progressKey": { "type": "string" },
+        "mediaId": { "type": "string" },
+        "episodeId": { "type": "string" },
+        "title": { "type": "string" },
+        "subtitle": { "type": "string" },
+        "contentUrl": { "type": "string" },
+        "seriesUrl": { "type": "string" },
+        "posterUrl": { "type": "string" },
+        "backdropUrl": { "type": "string" },
+        "mediaType": { "type": "string", "enum": ["MOVIE", "SERIES", "ANIME", "UNKNOWN"] },
+        "positionMs": { "type": "integer" },
+        "durationMs": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "progressKey", "mediaId", "title", "contentUrl", "mediaType", "positionMs", "durationMs", "createdAt", "updatedAt"]
+    },
+    "SearchHistoryEntry": {
+      "title": "SearchHistoryEntry",
+      "description": "Recent search query saved for quick access.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "query": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "query", "createdAt", "updatedAt"]
+    },
+    "PlaybackPreferencesDoc": {
+      "title": "PlaybackPreferencesDoc",
+      "description": "User's synced playback, subtitle, gesture, and download settings.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "preferredAudioLanguage": { "type": "string" },
+        "preferredSubtitleLanguage": { "type": "string" },
+        "subtitlesEnabledByDefault": { "type": "boolean" },
+        "qualityPreference": { "type": "string" },
+        "preloadDuration": { "type": "string" },
+        "defaultPlaybackSpeed": { "type": "number" },
+        "seekStepSeconds": { "type": "integer" },
+        "autoPlayNextEpisode": { "type": "boolean" },
+        "dataSaverEnabled": { "type": "boolean" },
+        "gesturesEnabled": { "type": "boolean" },
+        "doubleTapSeekEnabled": { "type": "boolean" },
+        "horizontalSwipeSeekEnabled": { "type": "boolean" },
+        "singleTapToggleControls": { "type": "boolean" },
+        "longPressSpeedBoostEnabled": { "type": "boolean" },
+        "wifiOnlyDownloads": { "type": "boolean" },
+        "subtitleFontScale": { "type": "string" },
+        "subtitleBgOpaque": { "type": "boolean" },
+        "subtitleBgOpacity": { "type": "number" },
+        "subtitleTextColor": { "type": "string" },
+        "subtitleCustomColorArgb": { "type": "integer" },
+        "subtitleEdgeStyle": { "type": "string" },
+        "subtitleFontFamily": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "preferredAudioLanguage", "preferredSubtitleLanguage", "qualityPreference", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Authenticated user profile document."
+    },
+    "/users/{userId}/watchlist/{itemId}": {
+      "schema": { "$ref": "#/entities/WatchlistEntry" },
+      "description": "User-scoped watchlist items."
+    },
+    "/users/{userId}/watchProgress/{progressId}": {
+      "schema": { "$ref": "#/entities/WatchProgressEntry" },
+      "description": "User-scoped playback progress entries."
+    },
+    "/users/{userId}/searchHistory/{historyId}": {
+      "schema": { "$ref": "#/entities/SearchHistoryEntry" },
+      "description": "User-scoped search history entries."
+    },
+    "/users/{userId}/preferences/{prefId}": {
+      "schema": { "$ref": "#/entities/PlaybackPreferencesDoc" },
+      "description": "User-scoped playback and subtitle preferences."
+    }
+  }
+}

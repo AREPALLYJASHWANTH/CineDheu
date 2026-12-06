@@ -1,0 +1,297 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidOptionalString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isValidMediaType(val) {
+      return val in ['MOVIE', 'SERIES', 'ANIME', 'UNKNOWN'];
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string &&
+             data.userId == request.auth.uid &&
+             data.displayName is string &&
+             data.displayName.size() >= 1 &&
+             data.displayName.size() <= 120 &&
+             isValidOptionalString(data, 'photoUrl', 1000) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidWatchlistEntry(data) {
+      return data.userId is string &&
+             data.userId == request.auth.uid &&
+             data.stableId is string &&
+             data.stableId.size() >= 1 &&
+             data.stableId.size() <= 128 &&
+             data.title is string &&
+             data.title.size() >= 1 &&
+             data.title.size() <= 240 &&
+             data.contentUrl is string &&
+             data.contentUrl.size() >= 1 &&
+             data.contentUrl.size() <= 1000 &&
+             data.mediaType is string &&
+             isValidMediaType(data.mediaType) &&
+             isValidOptionalString(data, 'posterUrl', 1000) &&
+             isValidOptionalString(data, 'backdropUrl', 1000) &&
+             isValidOptionalString(data, 'quality', 80) &&
+             isValidOptionalString(data, 'language', 80) &&
+             isValidOptionalString(data, 'rating', 40) &&
+             isValidOptionalString(data, 'overview', 2000) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidWatchProgressEntry(data) {
+      return data.userId is string &&
+             data.userId == request.auth.uid &&
+             data.progressKey is string &&
+             data.progressKey.size() >= 1 &&
+             data.progressKey.size() <= 128 &&
+             data.mediaId is string &&
+             data.mediaId.size() >= 1 &&
+             data.mediaId.size() <= 128 &&
+             data.title is string &&
+             data.title.size() >= 1 &&
+             data.title.size() <= 240 &&
+             data.contentUrl is string &&
+             data.contentUrl.size() >= 1 &&
+             data.contentUrl.size() <= 1000 &&
+             data.mediaType is string &&
+             isValidMediaType(data.mediaType) &&
+             data.positionMs is int &&
+             data.positionMs >= 0 &&
+             data.durationMs is int &&
+             data.durationMs >= 0 &&
+             isValidOptionalString(data, 'episodeId', 128) &&
+             isValidOptionalString(data, 'subtitle', 240) &&
+             isValidOptionalString(data, 'seriesUrl', 1000) &&
+             isValidOptionalString(data, 'posterUrl', 1000) &&
+             isValidOptionalString(data, 'backdropUrl', 1000) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidSearchHistoryEntry(data) {
+      return data.userId is string &&
+             data.userId == request.auth.uid &&
+             data.query is string &&
+             data.query.size() >= 1 &&
+             data.query.size() <= 200 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidPreferencesDoc(data) {
+      return data.userId is string &&
+             data.userId == request.auth.uid &&
+             data.preferredAudioLanguage is string &&
+             data.preferredAudioLanguage.size() >= 1 &&
+             data.preferredAudioLanguage.size() <= 40 &&
+             data.preferredSubtitleLanguage is string &&
+             data.preferredSubtitleLanguage.size() >= 1 &&
+             data.preferredSubtitleLanguage.size() <= 40 &&
+             data.subtitlesEnabledByDefault is bool &&
+             data.qualityPreference is string &&
+             data.qualityPreference in ['AUTO', 'FHD_1080P', 'HD_720P', 'SD_480P'] &&
+             data.preloadDuration is string &&
+             data.preloadDuration in ['MIN_1', 'MIN_2', 'MIN_3', 'MIN_5'] &&
+             data.defaultPlaybackSpeed is number &&
+             data.defaultPlaybackSpeed >= 0.5 &&
+             data.defaultPlaybackSpeed <= 2.0 &&
+             data.seekStepSeconds is int &&
+             data.seekStepSeconds >= 5 &&
+             data.seekStepSeconds <= 30 &&
+             data.autoPlayNextEpisode is bool &&
+             data.dataSaverEnabled is bool &&
+             data.gesturesEnabled is bool &&
+             data.doubleTapSeekEnabled is bool &&
+             data.horizontalSwipeSeekEnabled is bool &&
+             data.singleTapToggleControls is bool &&
+             data.longPressSpeedBoostEnabled is bool &&
+             data.wifiOnlyDownloads is bool &&
+             data.subtitleFontScale is string &&
+             data.subtitleFontScale in ['SMALL', 'NORMAL', 'LARGE', 'EXTRA_LARGE'] &&
+             data.subtitleBgOpaque is bool &&
+             data.subtitleBgOpacity is number &&
+             data.subtitleBgOpacity >= 0.0 &&
+             data.subtitleBgOpacity <= 1.0 &&
+             data.subtitleTextColor is string &&
+             data.subtitleTextColor in ['WHITE', 'YELLOW', 'CYAN', 'GREEN', 'CUSTOM'] &&
+             data.subtitleCustomColorArgb is int &&
+             data.subtitleEdgeStyle is string &&
+             data.subtitleEdgeStyle in ['DROP_SHADOW', 'OUTLINE', 'NONE'] &&
+             data.subtitleFontFamily is string &&
+             data.subtitleFontFamily in ['SANS_BOLD', 'CLEAN_REGULAR', 'MEDIUM_DISPLAY', 'SERIF', 'SERIF_REGULAR', 'CONDENSED', 'SOFT_LIGHT', 'MONOSPACE'] &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'photoUrl', 'createdAt', 'updatedAt']) &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoUrl', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /watchlist/{itemId} {
+        allow get: if isOwner(userId) && isValidId(itemId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(itemId) &&
+                         incoming().keys().hasAll(['userId', 'stableId', 'title', 'contentUrl', 'mediaType', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'stableId', 'title', 'contentUrl', 'posterUrl', 'backdropUrl', 'mediaType', 'quality', 'language', 'rating', 'overview', 'createdAt', 'updatedAt']) &&
+                         isValidWatchlistEntry(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(itemId) &&
+                         isValidWatchlistEntry(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().stableId == existing().stableId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'contentUrl', 'posterUrl', 'backdropUrl', 'mediaType', 'quality', 'language', 'rating', 'overview', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(itemId);
+      }
+
+      match /watchProgress/{progressId} {
+        allow get: if isOwner(userId) && isValidId(progressId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(progressId) &&
+                         incoming().keys().hasAll(['userId', 'progressKey', 'mediaId', 'title', 'contentUrl', 'mediaType', 'positionMs', 'durationMs', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'progressKey', 'mediaId', 'episodeId', 'title', 'subtitle', 'contentUrl', 'seriesUrl', 'posterUrl', 'backdropUrl', 'mediaType', 'positionMs', 'durationMs', 'createdAt', 'updatedAt']) &&
+                         isValidWatchProgressEntry(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(progressId) &&
+                         isValidWatchProgressEntry(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().progressKey == existing().progressKey &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['mediaId', 'episodeId', 'title', 'subtitle', 'contentUrl', 'seriesUrl', 'posterUrl', 'backdropUrl', 'mediaType', 'positionMs', 'durationMs', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(progressId);
+      }
+
+      match /searchHistory/{historyId} {
+        allow get: if isOwner(userId) && isValidId(historyId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(historyId) &&
+                         incoming().keys().hasAll(['userId', 'query', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'query', 'createdAt', 'updatedAt']) &&
+                         isValidSearchHistoryEntry(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(historyId) &&
+                         isValidSearchHistoryEntry(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['query', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(historyId);
+      }
+
+      match /preferences/{prefId} {
+        allow get: if isOwner(userId) && isValidId(prefId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(prefId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'preferredAudioLanguage', 'preferredSubtitleLanguage',
+                           'subtitlesEnabledByDefault', 'qualityPreference', 'preloadDuration',
+                           'defaultPlaybackSpeed', 'seekStepSeconds', 'autoPlayNextEpisode',
+                           'dataSaverEnabled', 'gesturesEnabled', 'doubleTapSeekEnabled',
+                           'horizontalSwipeSeekEnabled', 'singleTapToggleControls',
+                           'longPressSpeedBoostEnabled', 'wifiOnlyDownloads',
+                           'subtitleFontScale', 'subtitleBgOpaque', 'subtitleBgOpacity',
+                           'subtitleTextColor', 'subtitleCustomColorArgb',
+                           'subtitleEdgeStyle', 'subtitleFontFamily',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'preferredAudioLanguage', 'preferredSubtitleLanguage',
+                           'subtitlesEnabledByDefault', 'qualityPreference', 'preloadDuration',
+                           'defaultPlaybackSpeed', 'seekStepSeconds', 'autoPlayNextEpisode',
+                           'dataSaverEnabled', 'gesturesEnabled', 'doubleTapSeekEnabled',
+                           'horizontalSwipeSeekEnabled', 'singleTapToggleControls',
+                           'longPressSpeedBoostEnabled', 'wifiOnlyDownloads',
+                           'subtitleFontScale', 'subtitleBgOpaque', 'subtitleBgOpacity',
+                           'subtitleTextColor', 'subtitleCustomColorArgb',
+                           'subtitleEdgeStyle', 'subtitleFontFamily',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidPreferencesDoc(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(prefId) &&
+                         isValidPreferencesDoc(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'preferredAudioLanguage', 'preferredSubtitleLanguage',
+                           'subtitlesEnabledByDefault', 'qualityPreference', 'preloadDuration',
+                           'defaultPlaybackSpeed', 'seekStepSeconds', 'autoPlayNextEpisode',
+                           'dataSaverEnabled', 'gesturesEnabled', 'doubleTapSeekEnabled',
+                           'horizontalSwipeSeekEnabled', 'singleTapToggleControls',
+                           'longPressSpeedBoostEnabled', 'wifiOnlyDownloads',
+                           'subtitleFontScale', 'subtitleBgOpaque', 'subtitleBgOpacity',
+                           'subtitleTextColor', 'subtitleCustomColorArgb',
+                           'subtitleEdgeStyle', 'subtitleFontFamily',
+                           'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(prefId);
+      }
+    }
+  }
+}
